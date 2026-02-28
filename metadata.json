@@ -1,0 +1,5 @@
+{
+  "name": "EcoTox Monitor",
+  "description": "Real-time environmental toxicity monitoring and analysis dashboard.",
+  "requestFramePermissions": ["geolocation"]
+}
