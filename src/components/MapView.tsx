@@ -1,7 +1,7 @@
-import React, { useState, useMemo } from 'react';
-import { MapContainer, TileLayer, Circle, Marker, Popup } from 'react-leaflet';
+import { useState, useMemo, useEffect, Fragment } from 'react';
+import { MapContainer, TileLayer, Circle, Marker, Popup, useMap } from 'react-leaflet';
 import { motion, AnimatePresence } from 'motion/react';
-import { Search, Bell, User, Activity, Clock, Calendar, History } from 'lucide-react';
+import { Search, Bell, User, Activity, Clock, Calendar, History, Brain } from 'lucide-react';
 import L from 'leaflet';
 import { ToxicityLevel, type Report } from '../types';
 import { MOCK_REPORTS } from '../constants';
@@ -13,6 +13,14 @@ interface MapViewProps {
 }
 
 type TimeMode = 'REALTIME' | 'WEEKLY' | 'MONTHLY';
+
+const MapInstanceGetter = ({ setMap }: { setMap: (map: L.Map) => void }) => {
+  const map = useMap();
+  useEffect(() => {
+    setMap(map);
+  }, [map, setMap]);
+  return null;
+};
 
 export const MapView = ({ onSelectReport }: MapViewProps) => {
   const center: [number, number] = [-17.3895, -66.1568]; // Cochabamba, Bolivia
@@ -75,15 +83,15 @@ export const MapView = ({ onSelectReport }: MapViewProps) => {
         zoom={13} 
         style={{ height: '100%', width: '100%' }}
         zoomControl={false}
-        ref={setMap}
       >
+        <MapInstanceGetter setMap={setMap} />
         <TileLayer
           url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
         />
         
         {filteredReports.map((report) => (
-          <React.Fragment key={report.id}>
+          <Fragment key={report.id}>
             <Circle 
               center={[report.coords.lat, report.coords.lng]}
               radius={report.level === ToxicityLevel.CRITICAL ? 400 : 200}
@@ -97,13 +105,19 @@ export const MapView = ({ onSelectReport }: MapViewProps) => {
             <Marker position={[report.coords.lat, report.coords.lng]}>
               <Popup className="custom-popup">
                 <div className="p-2 text-black min-w-[150px]">
-                  <div className="flex items-center gap-2 mb-1">
-                    <div className={cn(
-                      "w-2 h-2 rounded-full",
-                      report.level === ToxicityLevel.CRITICAL ? "bg-red-500" : 
-                      report.level === ToxicityLevel.MODERATE ? "bg-yellow-500" : "bg-green-500"
-                    )} />
-                    <h3 className="font-bold text-sm">{report.zoneName}</h3>
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-2">
+                      <div className={cn(
+                        "w-2 h-2 rounded-full",
+                        report.level === ToxicityLevel.CRITICAL ? "bg-red-500" : 
+                        report.level === ToxicityLevel.MODERATE ? "bg-yellow-500" : "bg-green-500"
+                      )} />
+                      <h3 className="font-bold text-sm">{report.zoneName}</h3>
+                    </div>
+                    <div className="flex items-center gap-1 px-1 py-0.5 rounded bg-green-50 border border-green-100">
+                      <Brain size={8} className="text-green-600" />
+                      <span className="text-[6px] font-black text-green-600 uppercase">AI Predict</span>
+                    </div>
                   </div>
                   <p className="text-[9px] text-zinc-500 font-bold uppercase mb-1">{report.province}</p>
                   
@@ -149,7 +163,7 @@ export const MapView = ({ onSelectReport }: MapViewProps) => {
                 </div>
               </Popup>
             </Marker>
-          </React.Fragment>
+          </Fragment>
         ))}
       </MapContainer>
 

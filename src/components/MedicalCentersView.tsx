@@ -1,4 +1,3 @@
-import React from 'react';
 import { motion } from 'motion/react';
 import { ChevronLeft, Phone, MapPin, Hospital, Stethoscope, Info } from 'lucide-react';
 import { type Report, type MedicalCenter } from '../types';

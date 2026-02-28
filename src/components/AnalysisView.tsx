@@ -1,9 +1,11 @@
-import React from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { ChevronLeft, Share2, Download, Activity, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { ChevronLeft, Share2, Download, Activity, AlertTriangle, ShieldCheck, Brain, TrendingUp, HeartPulse, ShieldAlert, Loader2 } from 'lucide-react';
 import { MapContainer, TileLayer, Circle } from 'react-leaflet';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { ToxicityLevel, type Report } from '../types';
 import { cn } from '../lib/utils';
+import { getPredictiveAnalysis, type PredictionResult } from '../services/geminiService';
 
 interface AnalysisViewProps {
   report: Report;
@@ -12,6 +14,19 @@ interface AnalysisViewProps {
 }
 
 export const AnalysisView = ({ report, onBack, onViewMedicalCenters }: AnalysisViewProps) => {
+  const [aiData, setAiData] = useState<PredictionResult | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchAiAnalysis = async () => {
+      setLoading(true);
+      const data = await getPredictiveAnalysis(report);
+      setAiData(data);
+      setLoading(false);
+    };
+    fetchAiAnalysis();
+  }, [report]);
+
   return (
     <motion.div 
       initial={{ x: '100%' }}
@@ -40,8 +55,113 @@ export const AnalysisView = ({ report, onBack, onViewMedicalCenters }: AnalysisV
       </div>
 
       <div className="px-6 pt-6">
+        {/* AI PREDICTIVE INSIGHTS SECTION */}
+        <div className="mb-10">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-10 h-10 rounded-xl bg-accent-green/20 flex items-center justify-center border border-accent-green/30 shadow-[0_0_20px_rgba(0,255,102,0.15)]">
+              <Brain className="text-accent-green" size={22} />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold uppercase tracking-[0.2em] text-accent-green">Análisis Predictivo IA</h2>
+              <p className="text-[9px] text-text-muted font-bold uppercase tracking-widest">Basado en tendencias de la semana</p>
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="p-12 rounded-[2.5rem] bg-card-bg border border-white/5 flex flex-col items-center justify-center gap-4">
+              <Loader2 className="text-accent-green animate-spin" size={32} />
+              <p className="text-xs font-bold text-text-muted uppercase tracking-widest">Generando predicciones de salud...</p>
+            </div>
+          ) : aiData && (
+            <div className="space-y-6">
+              {/* Forecast Chart */}
+              <div className="p-6 rounded-[2.5rem] bg-card-bg border border-white/5">
+                <div className="flex justify-between items-center mb-6">
+                  <div className="flex items-center gap-2">
+                    <TrendingUp className="text-accent-green" size={16} />
+                    <h4 className="text-xs font-bold uppercase tracking-widest">Pronóstico AQI (72h)</h4>
+                  </div>
+                  <span className="px-2 py-1 rounded bg-accent-green/10 text-[8px] font-black text-accent-green uppercase">Simulación IA</span>
+                </div>
+                <div className="h-48 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={aiData.forecast72h}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#ffffff05" vertical={false} />
+                      <XAxis 
+                        dataKey="time" 
+                        stroke="#ffffff40" 
+                        fontSize={10} 
+                        tickLine={false} 
+                        axisLine={false}
+                      />
+                      <YAxis 
+                        stroke="#ffffff40" 
+                        fontSize={10} 
+                        tickLine={false} 
+                        axisLine={false}
+                        domain={['auto', 'auto']}
+                      />
+                      <Tooltip 
+                        contentStyle={{ backgroundColor: '#151619', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px' }}
+                        itemStyle={{ color: '#00ff66', fontSize: '12px', fontWeight: 'bold' }}
+                      />
+                      <Line 
+                        type="monotone" 
+                        dataKey="aqi" 
+                        stroke="#00ff66" 
+                        strokeWidth={3} 
+                        dot={{ fill: '#00ff66', strokeWidth: 2, r: 4 }}
+                        activeDot={{ r: 6, strokeWidth: 0 }}
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              {/* AI Narrative */}
+              <div className="p-6 rounded-[2.5rem] bg-accent-green/5 border border-accent-green/20">
+                <p className="text-sm leading-relaxed text-white/90 italic">
+                  "{aiData.aiAnalysis}"
+                </p>
+              </div>
+
+              {/* Health Risks & Prevention */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="p-6 rounded-[2.5rem] bg-accent-red/5 border border-accent-red/20">
+                  <div className="flex items-center gap-2 mb-4">
+                    <HeartPulse className="text-accent-red" size={18} />
+                    <h4 className="text-[10px] font-black uppercase tracking-widest text-accent-red">Riesgos de Salud</h4>
+                  </div>
+                  <ul className="space-y-2">
+                    {aiData.healthRisks.map((risk, i) => (
+                      <li key={i} className="text-xs text-white/70 flex items-start gap-2">
+                        <span className="w-1 h-1 rounded-full bg-accent-red mt-1.5 shrink-0" />
+                        {risk}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="p-6 rounded-[2.5rem] bg-accent-green/5 border border-accent-green/20">
+                  <div className="flex items-center gap-2 mb-4">
+                    <ShieldAlert className="text-accent-green" size={18} />
+                    <h4 className="text-[10px] font-black uppercase tracking-widest text-accent-green">Medidas Preventivas</h4>
+                  </div>
+                  <ul className="space-y-2">
+                    {aiData.preventiveMeasures.map((measure, i) => (
+                      <li key={i} className="text-xs text-white/70 flex items-start gap-2">
+                        <span className="w-1 h-1 rounded-full bg-accent-green mt-1.5 shrink-0" />
+                        {measure}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
         {/* Resumen Section */}
-        <div className="p-6 rounded-[2.5rem] bg-accent-green/5 border border-accent-green/20 mb-8">
+        <div className="p-6 rounded-[2.5rem] bg-card-bg border border-white/5 mb-8">
           <div className="flex items-center gap-2 mb-3">
             <Activity className="text-accent-green" size={18} />
             <h2 className="text-sm font-bold uppercase tracking-[0.2em] text-accent-green">Resumen Semanal</h2>

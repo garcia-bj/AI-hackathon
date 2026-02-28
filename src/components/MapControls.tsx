@@ -1,4 +1,3 @@
-import React from 'react';
 import { Plus, Minus, Navigation, Layers } from 'lucide-react';
 
 interface MapControlsProps {

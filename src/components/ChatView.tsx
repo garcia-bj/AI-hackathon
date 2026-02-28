@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Send, Bot, User, Loader2, MessageSquare } from 'lucide-react';
 import { GoogleGenAI } from "@google/genai";

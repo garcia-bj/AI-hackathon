@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { ChevronLeft, Info, Clock, History, Calendar } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { ChevronLeft, Info, Clock, History, Calendar, Brain } from 'lucide-react';
 import { ToxicityLevel, type Report } from '../types';
 import { MOCK_REPORTS } from '../constants';
 import { cn } from '../lib/utils';
@@ -9,6 +9,30 @@ interface ReportsViewProps {
 }
 
 type TimeMode = 'REALTIME' | 'WEEKLY' | 'MONTHLY';
+
+const TimeSelector = ({ timeMode, setTimeMode }: { timeMode: TimeMode, setTimeMode: (m: TimeMode) => void }) => (
+  <div className="bg-white/5 border border-white/10 rounded-2xl p-1 flex gap-1 mb-8">
+    {[
+      { id: 'REALTIME', label: 'Hoy', icon: Clock },
+      { id: 'WEEKLY', label: 'Semana', icon: History },
+      { id: 'MONTHLY', label: 'Mes', icon: Calendar },
+    ].map((mode) => (
+      <button
+        key={mode.id}
+        onClick={() => setTimeMode(mode.id as TimeMode)}
+        className={cn(
+          "flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl transition-all text-[10px] font-black uppercase tracking-wider",
+          timeMode === mode.id 
+            ? "bg-accent-green text-black shadow-lg" 
+            : "text-white/40 hover:text-white hover:bg-white/5"
+        )}
+      >
+        <mode.icon size={14} />
+        {mode.label}
+      </button>
+    ))}
+  </div>
+);
 
 export const ReportsView = ({ onSelectReport }: ReportsViewProps) => {
   const [selectedProvince, setSelectedProvince] = useState<string | null>(null);
@@ -58,30 +82,6 @@ export const ReportsView = ({ onSelectReport }: ReportsViewProps) => {
     return processedReports.filter(r => r.province === selectedProvince);
   }, [selectedProvince, processedReports]);
 
-  const TimeSelector = () => (
-    <div className="bg-white/5 border border-white/10 rounded-2xl p-1 flex gap-1 mb-8">
-      {[
-        { id: 'REALTIME', label: 'Hoy', icon: Clock },
-        { id: 'WEEKLY', label: 'Semana', icon: History },
-        { id: 'MONTHLY', label: 'Mes', icon: Calendar },
-      ].map((mode) => (
-        <button
-          key={mode.id}
-          onClick={() => setTimeMode(mode.id as TimeMode)}
-          className={cn(
-            "flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl transition-all text-[10px] font-black uppercase tracking-wider",
-            timeMode === mode.id 
-              ? "bg-accent-green text-black shadow-lg" 
-              : "text-white/40 hover:text-white hover:bg-white/5"
-          )}
-        >
-          <mode.icon size={14} />
-          {mode.label}
-        </button>
-      ))}
-    </div>
-  );
-
   if (selectedProvince) {
     return (
       <div className="w-full h-full pt-12 pb-32 px-6 overflow-y-auto no-scrollbar">
@@ -98,7 +98,7 @@ export const ReportsView = ({ onSelectReport }: ReportsViewProps) => {
           </div>
         </div>
 
-        <TimeSelector />
+        <TimeSelector timeMode={timeMode} setTimeMode={setTimeMode} />
 
         <div className="space-y-4">
           {filteredReports.map((report) => (
@@ -121,7 +121,13 @@ export const ReportsView = ({ onSelectReport }: ReportsViewProps) => {
                   )} />
                   <h3 className="font-bold text-lg">{report.zoneName}</h3>
                 </div>
-                <span className="text-text-muted text-[10px] font-medium">{timeMode === 'REALTIME' ? report.timestamp : 'Promedio Histórico'}</span>
+                <div className="flex flex-col items-end gap-1">
+                  <span className="text-text-muted text-[10px] font-medium">{timeMode === 'REALTIME' ? report.timestamp : 'Promedio Histórico'}</span>
+                  <div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-accent-green/10 border border-accent-green/20">
+                    <Brain size={8} className="text-accent-green" />
+                    <span className="text-[7px] font-black text-accent-green uppercase tracking-tighter">AI Predict</span>
+                  </div>
+                </div>
               </div>
               <p className="text-text-muted text-sm leading-relaxed mb-6">
                 {report.description}
@@ -166,7 +172,7 @@ export const ReportsView = ({ onSelectReport }: ReportsViewProps) => {
         <p className="text-accent-green text-sm font-medium">Análisis {timeMode === 'REALTIME' ? 'en Tiempo Real' : timeMode === 'WEEKLY' ? 'Semanal' : 'Mensual'}</p>
       </div>
 
-      <TimeSelector />
+      <TimeSelector timeMode={timeMode} setTimeMode={setTimeMode} />
 
       <div className="grid gap-4">
         {provinces.map((province) => (

@@ -1,4 +1,3 @@
-import React from 'react';
 import { AlertTriangle, ShieldCheck } from 'lucide-react';
 import { ToxicityLevel, type Report } from '../types';
 import { MOCK_REPORTS } from '../constants';
