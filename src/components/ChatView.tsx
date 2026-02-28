@@ -1,12 +1,17 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Send, Bot, User, Loader2, MessageSquare } from 'lucide-react';
-import { GoogleGenAI } from "@google/genai";
+import OpenAI from 'openai';
 import Markdown from 'react-markdown';
 import { MOCK_REPORTS } from '../constants';
 import { ToxicityLevel } from '../types';
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
+const client = new OpenAI({
+  baseURL: 'https://models.inference.ai.azure.com',
+  apiKey: process.env.GITHUB_TOKEN || '',
+  dangerouslyAllowBrowser: true,
+});
+const MODEL = 'Phi-4-mini-instruct';
 
 export const ChatView = () => {
   const [messages, setMessages] = useState<{ role: 'user' | 'bot', content: string }[]>([
@@ -33,33 +38,32 @@ export const ChatView = () => {
     setIsLoading(true);
 
     try {
-      const model = "gemini-3-flash-preview";
-      const systemInstruction = `
-        Eres un asistente experto en monitoreo de toxicidad ambiental para Cochabamba, Bolivia.
-        Tu objetivo es ayudar a los usuarios a encontrar información sobre la calidad del aire y zonas de riesgo.
-        
-        Aquí tienes los datos actuales de las zonas (MOCK_REPORTS):
-        ${MOCK_REPORTS.map(r => `- ${r.zoneName} (${r.province}): Nivel ${r.level}, AQI ${r.aqiScore}, Riesgo ${r.riskLevel}`).join('\n')}
-        
-        Reglas:
-        1. Si el usuario pregunta por "zonas rojas" o "zonas críticas", menciona las que tienen nivel ${ToxicityLevel.CRITICAL}.
-        2. Si preguntan por zonas seguras, menciona las que tienen nivel ${ToxicityLevel.OPTIMAL}.
-        3. Sé conciso y directo.
-        4. Usa un tono profesional pero amable.
-        5. Si te preguntan algo fuera del contexto de toxicidad en Cochabamba, redirige amablemente la conversación.
-        6. Responde siempre en español.
-        7. Usa formato Markdown para tus respuestas (negritas, listas, etc.) para que se vean bien.
-      `;
+      const systemInstruction = `Eres un asistente experto en monitoreo de toxicidad ambiental para Cochabamba, Bolivia.
+Tu objetivo es ayudar a los usuarios a encontrar información sobre la calidad del aire y zonas de riesgo.
 
-      const response = await ai.models.generateContent({
-        model,
-        contents: [{ role: 'user', parts: [{ text: userMessage }] }],
-        config: {
-          systemInstruction,
-        }
+Aquí tienes los datos actuales de las zonas:
+${MOCK_REPORTS.map(r => `- ${r.zoneName} (${r.province}): Nivel ${r.level}, AQI ${r.aqiScore}, Riesgo ${r.riskLevel}`).join('\n')}
+
+Reglas:
+1. Si el usuario pregunta por "zonas rojas" o "zonas críticas", menciona las que tienen nivel ${ToxicityLevel.CRITICAL}.
+2. Si preguntan por zonas seguras, menciona las que tienen nivel ${ToxicityLevel.OPTIMAL}.
+3. Sé conciso y directo.
+4. Usa un tono profesional pero amable.
+5. Si te preguntan algo fuera del contexto de toxicidad en Cochabamba, redirige amablemente la conversación.
+6. Responde siempre en español.
+7. Usa formato Markdown para tus respuestas (negritas, listas, etc.) para que se vean bien.`;
+
+      const response = await client.chat.completions.create({
+        model: MODEL,
+        messages: [
+          { role: 'system', content: systemInstruction },
+          { role: 'user', content: userMessage },
+        ],
+        temperature: 0.7,
+        max_tokens: 800,
       });
 
-      const botResponse = response.text || "Lo siento, no pude procesar tu solicitud.";
+      const botResponse = response.choices[0]?.message?.content || "Lo siento, no pude procesar tu solicitud.";
       setMessages(prev => [...prev, { role: 'bot', content: botResponse }]);
     } catch (error) {
       console.error("Error calling Gemini:", error);
@@ -70,7 +74,7 @@ export const ChatView = () => {
   };
 
   return (
-    <motion.div 
+    <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
@@ -88,21 +92,19 @@ export const ChatView = () => {
 
       <div className="flex-1 overflow-y-auto mb-4 space-y-4 pr-2 custom-scrollbar">
         {messages.map((msg, idx) => (
-          <div 
-            key={idx} 
+          <div
+            key={idx}
             className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
           >
             <div className={`flex gap-3 max-w-[85%] ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
-              <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                msg.role === 'user' ? 'bg-white/10' : 'bg-accent-green/20 border border-accent-green/30'
-              }`}>
+              <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${msg.role === 'user' ? 'bg-white/10' : 'bg-accent-green/20 border border-accent-green/30'
+                }`}>
                 {msg.role === 'user' ? <User size={16} className="text-white/60" /> : <Bot size={16} className="text-accent-green" />}
               </div>
-              <div className={`p-3 rounded-2xl text-sm leading-relaxed ${
-                msg.role === 'user' 
-                  ? 'bg-accent-green text-black font-medium rounded-tr-none shadow-lg' 
+              <div className={`p-3 rounded-2xl text-sm leading-relaxed ${msg.role === 'user'
+                  ? 'bg-accent-green text-black font-medium rounded-tr-none shadow-lg'
                   : 'bg-[#1a241a] text-white/90 border border-white/5 rounded-tl-none shadow-xl'
-              }`}>
+                }`}>
                 {msg.role === 'bot' ? (
                   <div className="markdown-body prose prose-invert prose-sm max-w-none">
                     <Markdown>{msg.content}</Markdown>
@@ -132,15 +134,15 @@ export const ChatView = () => {
 
       <div className="relative pb-24 md:pb-32">
         <div className="relative">
-          <input 
-            type="text" 
+          <input
+            type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleSend()}
             placeholder="Pregunta sobre zonas rojas..."
             className="w-full bg-[#1a241a] border border-white/10 rounded-2xl py-4 pl-6 pr-14 text-white placeholder:text-white/20 focus:outline-none focus:border-accent-green/50 transition-colors"
           />
-          <button 
+          <button
             onClick={handleSend}
             disabled={!input.trim() || isLoading}
             className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-xl bg-accent-green text-black flex items-center justify-center hover:scale-105 active:scale-95 transition-all disabled:opacity-50 disabled:hover:scale-100 shadow-lg"

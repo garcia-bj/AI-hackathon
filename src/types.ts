@@ -4,6 +4,17 @@ export enum ToxicityLevel {
   CRITICAL = 'CRÍTICO',
 }
 
+export type ToxicGasType = 'Cl2_Cloraminas' | 'HCN_H2S' | 'COV';
+
+export interface ToxicGas {
+  type: ToxicGasType;
+  label: string;           // e.g. "Gas Cloro (Cl₂) y Cloraminas"
+  formula: string;         // e.g. "Cl₂ / NH₂Cl"
+  ppmValue: number;        // concentration detected
+  source: string;          // origin description
+  alertLevel: 'warning' | 'danger' | 'lethal';
+}
+
 export interface Report {
   id: string;
   province: string;
@@ -20,6 +31,7 @@ export interface Report {
   riskLevel: string;
   no2Value: number;
   pm25Value: number;
+  toxicGases?: ToxicGas[];  // Specific detected toxic gases
 }
 
 export interface MedicalCenter {
